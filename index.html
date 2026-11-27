@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1e3a8a">
+    <title>Smart Expense Tracker | Personal Finance Dashboard</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <p class="loading-text">Loading Smart Expense Tracker...</p>
+    </div>
+
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand">
+                <div class="brand-logo" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
+                        <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>Smart Expense Tracker</h1>
+                    <p>Manage your money, manage your future.</p>
+                </div>
+            </div>
+
+            <div class="topbar-actions">
+                <span class="meta-pill" id="activeMonthLabel">Current Month</span>
+                <span class="status-pill status-loading" id="connectionStatus">
+                    <span class="status-dot"></span>
+                    <span class="status-text">Connecting...</span>
+                </span>
+                <button type="button" class="btn btn-sm btn-topbar hidden" id="syncNowBtn" title="Sync now">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                    <span>Sync</span>
+                </button>
+                <button type="button" class="btn btn-sm btn-topbar" id="themeToggleBtn" title="Toggle dark mode">
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                    <svg class="icon-moon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                </button>
+                <button type="button" class="btn btn-sm btn-topbar hidden" id="installAppBtn">Install App</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Offline Banner -->
+        <div class="alert-banner hidden" id="connectionBanner" role="status">
+            <div class="alert-banner-content">
+                <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="8" x2="12" y2="12"/>
+                    <line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                <span id="connectionBannerText">Working offline. Data saved locally and will sync when connected.</span>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline" id="retryConnectionBtn">Retry</button>
+        </div>
+
+        <!-- Dashboard KPI Cards -->
+        <section class="dashboard" aria-label="Financial Summary">
+            <article class="card kpi-card kpi-balance">
+                <div class="kpi-top">
+                    <div>
+                        <h3 class="kpi-label">Total Balance</h3>
+                        <h2 class="kpi-value" id="balance">₹0</h2>
+                    </div>
+                    <div class="kpi-icon kpi-icon-blue" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                    </div>
+                </div>
+                <div class="kpi-footer">
+                    <span class="badge badge-neutral" id="balanceBadge">No budget set</span>
+                </div>
+            </article>
+
+            <article class="card kpi-card kpi-income">
+                <div class="kpi-top">
+                    <div>
+                        <h3 class="kpi-label">Total Income</h3>
+                        <h2 class="kpi-value" id="totalIncome">₹0</h2>
+                    </div>
+                    <div class="kpi-icon kpi-icon-green" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+                    </div>
+                </div>
+                <div class="kpi-footer">
+                    <span class="kpi-subtext" id="incomeCountText">0 income entries this month</span>
+                </div>
+            </article>
+
+            <article class="card kpi-card kpi-expense">
+                <div class="kpi-top">
+                    <div>
+                        <h3 class="kpi-label">Total Expenses</h3>
+                        <h2 class="kpi-value" id="totalExpense">₹0</h2>
+                    </div>
+                    <div class="kpi-icon kpi-icon-red" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+                    </div>
+                </div>
+                <div class="kpi-footer">
+                    <span class="kpi-subtext" id="expenseCountText">0 expenses this month</span>
+                </div>
+            </article>
+
+            <article class="card kpi-card kpi-budget">
+                <div class="kpi-top">
+                    <div>
+                        <h3 class="kpi-label">Monthly Budget</h3>
+                        <h2 class="kpi-value" id="budgetDisplay">₹0</h2>
+                    </div>
+                    <div class="kpi-icon kpi-icon-purple" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+                    </div>
+                </div>
+                <div class="kpi-footer">
+                    <span class="kpi-subtext" id="budgetUsageSummary">Set a monthly target below</span>
+                </div>
+            </article>
+        </section>
+
+        <!-- Budget + Transaction Form -->
+        <section class="action-grid">
+            <!-- Budget Card -->
+            <article class="card budget-card">
+                <div class="card-header">
+                    <div>
+                        <h2>Monthly Budget</h2>
+                        <p class="card-subtitle">Track your monthly spending limit</p>
+                    </div>
+                    <span class="badge badge-blue" id="budgetPercentBadge">0% Used</span>
+                </div>
+                <div class="budget-progress-box">
+                    <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="budgetProgressTrack">
+                        <div class="progress-fill" id="budgetProgressBar" style="width: 0%;"></div>
+                    </div>
+                    <div class="progress-meta">
+                        <span id="budgetSpentLabel">Spent: ₹0</span>
+                        <span id="budgetStatusText">Set a budget to start tracking</span>
+                    </div>
+                </div>
+                <div class="budget-form-group">
+                    <label for="budgetInput" class="field-label">Update Monthly Budget (₹)</label>
+                    <div class="budget-input-row">
+                        <input type="number" id="budgetInput" placeholder="e.g. 25000" min="1" step="1">
+                        <button type="button" id="budgetBtn" class="btn btn-primary">Set Budget</button>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Transaction Form Card -->
+            <article class="card form-card" id="transactionFormCard">
+                <div class="card-header">
+                    <div>
+                        <h2 id="formHeading">Add Transaction</h2>
+                        <p class="card-subtitle" id="formSubheading">Record income or expense</p>
+                    </div>
+                    <span class="badge badge-amber hidden" id="editModeBadge">Editing</span>
+                </div>
+                <form id="transactionForm" novalidate>
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="txnType" class="field-label">Type</label>
+                            <div class="type-toggle" id="typeToggle">
+                                <button type="button" class="type-btn active" data-type="expense">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+                                    Expense
+                                </button>
+                                <button type="button" class="type-btn" data-type="income">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+                                    Income
+                                </button>
+                            </div>
+                            <input type="hidden" id="txnType" value="expense">
+                        </div>
+
+                        <div class="form-field">
+                            <label for="txnName" class="field-label">Description</label>
+                            <input type="text" id="txnName" placeholder="e.g. Grocery Shopping" required>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="txnAmount" class="field-label">Amount (₹)</label>
+                            <input type="number" id="txnAmount" placeholder="0.00" min="1" step="0.01" required>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="txnCategory" class="field-label">Category</label>
+                            <select id="txnCategory" required>
+                                <option value="">Select Category</option>
+                                <optgroup label="Expense Categories" id="expenseCatGroup">
+                                    <option value="Food">🍔 Food</option>
+                                    <option value="Travel">✈️ Travel</option>
+                                    <option value="Shopping">🛒 Shopping</option>
+                                    <option value="Education">📚 Education</option>
+                                    <option value="Bills">💡 Bills</option>
+                                    <option value="Health">🏥 Health</option>
+                                    <option value="Entertainment">🎬 Entertainment</option>
+                                    <option value="Other">📦 Other</option>
+                                </optgroup>
+                                <optgroup label="Income Categories" id="incomeCatGroup">
+                                    <option value="Salary">💰 Salary</option>
+                                    <option value="Freelance">💻 Freelance</option>
+                                    <option value="Investment">📈 Investment</option>
+                                    <option value="Gift">🎁 Gift</option>
+                                    <option value="Other">📦 Other</option>
+                                </optgroup>
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="txnDate" class="field-label">Date</label>
+                            <input type="date" id="txnDate" required>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary" id="submitTxnBtn">Add Transaction</button>
+                        <button type="button" class="btn btn-ghost hidden" id="cancelEditBtn">Cancel</button>
+                    </div>
+                </form>
+            </article>
+        </section>
+
+        <!-- Charts -->
+        <section class="charts-grid" aria-label="Analytics">
+            <article class="card chart-card">
+                <div class="card-header">
+                    <div>
+                        <h2>Spending by Category</h2>
+                        <p class="card-subtitle">Current month distribution</p>
+                    </div>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="categoryChart" aria-label="Category breakdown chart"></canvas>
+                    <div class="chart-empty hidden" id="categoryChartEmpty">
+                        <p>Add expenses to see category breakdown.</p>
+                    </div>
+                </div>
+            </article>
+
+            <article class="card chart-card">
+                <div class="card-header">
+                    <div>
+                        <h2>Income vs Expenses</h2>
+                        <p class="card-subtitle">Current month daily totals</p>
+                    </div>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="trendChart" aria-label="Daily trend chart"></canvas>
+                    <div class="chart-empty hidden" id="trendChartEmpty">
+                        <p>Add transactions to see daily trends.</p>
+                    </div>
+                </div>
+            </article>
+        </section>
+
+        <!-- Category Summary -->
+        <section class="card category-section">
+            <div class="card-header">
+                <div>
+                    <h2>Category Summary</h2>
+                    <p class="card-subtitle">Current month breakdown</p>
+                </div>
+                <span class="badge badge-blue" id="categoryCountBadge">0 Categories</span>
+            </div>
+            <div id="categorySummary" class="category-summary-list">
+                No transactions yet.
+            </div>
+        </section>
+
+        <!-- Export Section -->
+        <section class="card export-section">
+            <div class="card-header">
+                <div>
+                    <h2>Export Data</h2>
+                    <p class="card-subtitle">Download your financial records</p>
+                </div>
+            </div>
+            <div class="export-buttons">
+                <button type="button" class="btn btn-outline" id="exportCSVBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                    Export CSV
+                </button>
+                <button type="button" class="btn btn-outline" id="exportPDFBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                    Export PDF
+                </button>
+            </div>
+        </section>
+
+        <!-- Transaction History -->
+        <section class="card history-section">
+            <div class="card-header history-header">
+                <div>
+                    <h2>Transaction History</h2>
+                    <p class="card-subtitle" id="historyCountText">Showing 0 transactions</p>
+                </div>
+            </div>
+            <div class="filter-toolbar">
+                <div class="search-box">
+                    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                    <input type="text" id="searchInput" placeholder="Search transactions..." aria-label="Search transactions">
+                </div>
+                <div class="filter-controls">
+                    <select id="typeFilter" aria-label="Filter by type">
+                        <option value="all">All Types</option>
+                        <option value="expense">Expenses</option>
+                        <option value="income">Income</option>
+                    </select>
+                    <select id="categoryFilter" aria-label="Filter by category">
+                        <option value="all">All Categories</option>
+                        <option value="Food">Food</option>
+                        <option value="Travel">Travel</option>
+                        <option value="Shopping">Shopping</option>
+                        <option value="Education">Education</option>
+                        <option value="Bills">Bills</option>
+                        <option value="Health">Health</option>
+                        <option value="Entertainment">Entertainment</option>
+                        <option value="Salary">Salary</option>
+                        <option value="Freelance">Freelance</option>
+                        <option value="Investment">Investment</option>
+                        <option value="Gift">Gift</option>
+                        <option value="Other">Other</option>
+                    </select>
+                    <select id="monthFilter" aria-label="Filter by month">
+                        <option value="all">All Months</option>
+                        <option value="current">Current Month</option>
+                    </select>
+                    <select id="sortFilter" aria-label="Sort transactions">
+                        <option value="date-desc">Newest First</option>
+                        <option value="date-asc">Oldest First</option>
+                        <option value="amount-desc">Highest Amount</option>
+                        <option value="amount-asc">Lowest Amount</option>
+                    </select>
+                    <button type="button" class="btn btn-outline btn-sm" id="resetFiltersBtn">Reset</button>
+                </div>
+            </div>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Category</th>
+                            <th class="text-right">Amount</th>
+                            <th>Date</th>
+                            <th class="text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionList"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+        <p>Smart Expense Tracker &copy; 2024 — All data saved locally with IndexedDB</p>
+    </footer>
+
+    <!-- Delete Modal -->
+    <div class="modal-backdrop hidden" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="deleteModalTitle">Delete Transaction</h3>
+            </div>
+            <p class="modal-body">
+                Are you sure you want to delete <strong id="deleteItemName">this transaction</strong>? This action cannot be undone.
+            </p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-ghost" id="cancelDeleteBtn">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toasts -->
+    <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+    <script src="./vendor/chart.umd.min.js"></script>
+    <script src="./offline-db.js"></script>
+    <script src="./script.js"></script>
+</body>
+</html>
